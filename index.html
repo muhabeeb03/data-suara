@@ -1,0 +1,91 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rekap Suara Banyumas &amp; Cilacap</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--o:#ff6a00;--ink:#3a1f0c;--g:rgba(255,255,255,.55)}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);min-height:100vh;padding:16px;background:radial-gradient(circle at 10% 15%,#ffb36b 0,transparent 35%),radial-gradient(circle at 90% 60%,#ff8a2a 0,transparent 35%),#fff6ee;background-attachment:fixed}
+main{max-width:880px;margin:auto}
+.glass{background:var(--g);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #fff;border-radius:20px;box-shadow:0 10px 30px rgba(190,80,0,.14)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px}
+h1{font-size:1.15rem}h2{font-size:1rem;margin:18px 0 0;text-align:center}small{opacity:.7}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 14px;background:var(--o);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--ink)}
+nav{display:flex;gap:6px;padding:6px;margin:12px 0}
+nav button{flex:1;background:none;color:var(--ink);font-size:.85rem}
+nav button.on{background:var(--o);color:#fff}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;margin-top:34px}
+.card{position:relative;text-align:center;padding:20px 8px 14px;min-width:0;overflow-wrap:anywhere}
+.r1{order:2;min-height:250px;border:2px solid var(--o)}.r2{order:1;min-height:215px}.r3{order:3;min-height:195px}
+.rank{position:absolute;top:-22px;left:8px;font-size:2.6rem;font-weight:800;color:var(--o);text-shadow:0 0 8px #fff,0 0 3px #fff}
+.pic{width:min(100%,110px);aspect-ratio:1;margin:0 auto 8px;border-radius:14px;background:#fff center/cover;display:grid;place-items:center;font-weight:800;font-size:1.6rem;color:var(--o)}
+.num{font-weight:800;color:#c94f00;font-size:1.1rem}
+ol{list-style:none;padding:6px 16px;margin-top:14px}
+li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,106,0,.2)}li:last-child{border:0}li span:nth-child(2){flex:1}
+dialog{border:0;border-radius:20px;width:min(640px,94vw);max-height:90vh;padding:18px;color:var(--ink);background:#fffaf6}
+dialog::backdrop{background:rgba(60,25,0,.4);backdrop-filter:blur(4px)}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:9px;border:1px solid #f3c9a6;border-radius:10px;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid #f6dcc6}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}h3{margin-top:16px;font-size:1rem}
+</style></head><body><main>
+<header class="glass"><div><h1>Rekap Suara Banyumas &amp; Cilacap</h1><small id="upd"></small></div><button id="open">Admin</button></header>
+<nav class="glass" id="tabs"></nav><h2 id="judul"></h2><div id="view"></div>
+</main>
+<dialog id="dlg">
+ <div id="login"><h3>Masuk admin</h3><div class="act"><input id="pw" type="password" placeholder="Password"><button id="in">Masuk</button><button class="alt tutup">Tutup</button></div></div>
+ <div id="cms" hidden>
+  <h3>Suara partai</h3><div id="ep"></div><div class="act"><button class="alt" id="addP">Tambah partai</button></div>
+  <h3>Suara caleg</h3><div id="ec"></div><div class="act"><button class="alt" id="addC">Tambah caleg</button></div>
+  <h3>Tempel dari Excel</h3><small>Kolom: Nama caleg, Partai, Suara</small><textarea id="paste" rows="3"></textarea>
+  <div class="act"><button class="alt" id="imp">Masukkan ke daftar caleg</button></div>
+  <div class="act"><button id="save">Simpan data</button><button class="alt tutup">Tutup</button></div>
+ </div>
+ <p id="msg" role="status"></p>
+</dialog>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TABS=['3 Partai teratas','Caleg teratas','Caleg PKS'], JUDUL=['3 partai dengan suara tertinggi','Caleg tertinggi dari 3 partai teratas','3 caleg PKS dengan suara tertinggi'];
+let data={partai:[],caleg:[]},draft,tab=0,pass='';
+const desc=a=>[...a].sort((x,y)=>y.suara-x.suara), key=s=>String(s).trim().toUpperCase();
+function list(){
+  const p=desc(data.partai.filter(x=>x.nama)), c=desc(data.caleg.filter(x=>x.nama));
+  if(tab==0) return [p.slice(0,3),p.slice(3)];
+  if(tab==2){const k=c.filter(x=>key(x.partai)=='PKS');return [k.slice(0,3),k.slice(3)]}
+  const top=p.slice(0,3).map(x=>key(x.nama)), semua=c.filter(x=>top.includes(key(x.partai)));
+  const juara=desc(top.map(n=>semua.find(x=>key(x.partai)==n)).filter(Boolean));
+  return [juara,semua.filter(x=>!juara.includes(x))];
+}
+const fmt=n=>Number(n||0).toLocaleString('id-ID');
+function render(){
+  $('#tabs').innerHTML=TABS.map((t,i)=>`<button class="${i==tab?'on':''}" data-i="${i}">${t}</button>`).join('');
+  $('#judul').textContent=JUDUL[tab];
+  const [top,rest]=list();
+  $('#view').innerHTML=top.length?`<div class="podium">${top.map((x,i)=>`<article class="card glass r${i+1}"><b class="rank">${i+1}</b><div class="pic" ${x.foto?`style="background-image:url('${esc(x.foto)}')"`:''}>${x.foto?'':esc(x.nama[0])}</div><b>${esc(x.nama)}</b><br><small>${esc(x.partai||'')}</small><div class="num">${fmt(x.suara)}</div></article>`).join('')}</div>`+(rest.length?`<ol class="glass">${rest.map((x,i)=>`<li><b>${i+4}</b><span>${esc(x.nama)} <small>${esc(x.partai||'')}</small></span><b>${fmt(x.suara)}</b></li>`).join('')}</ol>`:''):'<p class="glass card">Belum ada data. Masuk lewat tombol Admin untuk mengisi.</p>';
+  $('#upd').textContent=data.update?'Diperbarui '+new Date(data.update).toLocaleString('id-ID'):'';
+}
+$('#tabs').onclick=e=>{if(e.target.dataset.i){tab=+e.target.dataset.i;render()}};
+async function load(){try{const r=await fetch('/api/data');if(!r.ok)throw 0;data=await r.json();render()}catch{render();$('#upd').textContent='Server data belum tersambung'}}
+async function post(body){
+  const r=await fetch('/api/data',{method:'POST',headers:{'x-pass':pass},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({error:'Server data belum tersambung'}));if(!r.ok)throw Error(j.error);
+}
+const say=t=>$('#msg').textContent=t;
+function edit(){
+  for(const [id,k] of [['#ep','partai'],['#ec','caleg']])
+    $(id).innerHTML=draft[k].map((x,i)=>`<div class="row" data-k="${k}" data-i="${i}"><input data-f="nama" placeholder="Nama ${k}" value="${esc(x.nama)}">${k=='caleg'?`<input data-f="partai" placeholder="Partai" value="${esc(x.partai)}">`:''}<input data-f="suara" type="number" min="0" inputmode="numeric" placeholder="Suara" value="${esc(x.suara)}"><input type="file" accept="image/*" aria-label="Foto atau logo"><button class="alt" data-del>Hapus${x.foto?' (ada foto)':''}</button></div>`).join('');
+}
+const item=e=>{const r=e.target.closest('.row');return r&&[draft[r.dataset.k],+r.dataset.i]};
+$('#cms').addEventListener('input',e=>{const t=item(e),f=e.target.dataset.f;if(t&&f)t[0][t[1]][f]=f=='suara'?+e.target.value:e.target.value});
+$('#cms').addEventListener('change',async e=>{const t=item(e),file=e.target.files?.[0];if(!t||!file)return;
+  const im=await createImageBitmap(file),s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=240;
+  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,240,240);t[0][t[1]].foto=c.toDataURL('image/jpeg',.8);say('Foto siap disimpan')});
+$('#cms').addEventListener('click',e=>{if('del' in e.target.dataset){const t=item(e);t[0].splice(t[1],1);edit()}});
+$('#addP').onclick=()=>{draft.partai.push({nama:'',suara:0});edit()};
+$('#addC').onclick=()=>{draft.caleg.push({nama:'',partai:'',suara:0});edit()};
+$('#imp').onclick=()=>{let n=0;for(const l of $('#paste').value.split('\n')){const [nama,partai,s]=l.split('\t');if(!s)continue;const suara=+s.replace(/\D/g,'');const a=draft.caleg.find(x=>key(x.nama)==key(nama)&&key(x.partai)==key(partai));a?a.suara=suara:draft.caleg.push({nama:nama.trim(),partai:partai.trim(),suara});n++}$('#paste').value='';edit();say(n+' baris dimasukkan. Tekan Simpan data.')};
+$('#open').onclick=()=>{say('');$('#dlg').showModal()};
+document.querySelectorAll('.tutup').forEach(b=>b.onclick=()=>$('#dlg').close());
+$('#in').onclick=async()=>{pass=$('#pw').value;try{await post({cek:1});await load();draft=structuredClone(data);if(!draft.partai.length)draft.partai=[{nama:'PKS',suara:0}];edit();$('#login').hidden=true;$('#cms').hidden=false;say('')}catch(e){say(e.message)}};
+$('#save').onclick=async()=>{try{await post(draft);await load();say('Data tersimpan')}catch(e){say(e.message)}};
+load();
+</script></body></html>
